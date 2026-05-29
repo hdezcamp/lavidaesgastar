@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="ca">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+	<!-- iOS Home Screen icon (PWA-like) -->
+	<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+	<meta name="apple-mobile-web-app-title" content="Despeses">
+	<meta name="application-name" content="Despeses">
+	<meta name="theme-color" content="#F2F2F7">
+	<title>Despeses i ingressos</title>
+	<style>
+		:root{
+			/* iOS / Apple HIG (light) */
+			--bg:#F2F2F7;
+			--card:#FFFFFF;
+			--text:#1F2937;
+			--muted:#6B7280;
+			--accent:#007AFF;
+			--coral:#FF6F61;
+			--coralTint: rgba(255,111,97,.16);
+			--coralBorder: rgba(255,111,97,.22);
+			--danger:#FF3B30;
+			--ok:#34C759;
+			--border:#E5E5EA;
+			--shadow: 0 1px 2px rgba(0,0,0,.03);
+			--radius:16px;
+			--radius-sm:12px;
+			--mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+			--sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui;
+			--tint: rgba(0,122,255,.12);
+		}
+		*{box-sizing:border-box}
+		html,body{height:100%}
+		body{
+			margin:0;
+			font-family:var(--sans);
+			background: var(--bg);
+			color:var(--text);
+		}
+		/* Softer overall look */
+		.card{background: rgba(255,255,255,.92)}
+		input,select,button,textarea{background: rgba(255,255,255,.96)}
+		input::placeholder, textarea::placeholder{color:rgba(107,114,128,.65)}
+		a{color:inherit}
+		.container{max-width:980px;margin:0 auto;padding:16px 14px 84px}
+		/* iOS PWA safe-area support */
+		:root{--safe-bottom: env(safe-area-inset-bottom, 0px)}
+		.container{padding-bottom: calc(96px + var(--safe-bottom))}
+		header{
+			position:sticky;top:0;z-index:20;
+			background: rgba(242,242,247,.92);
+			backdrop-filter: blur(16px);
+			border-bottom:1px solid var(--border);
+		}
+		.header-inner{max-width:980px;margin:0 auto;padding:14px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+		.brand{display:flex;flex-direction:column;gap:2px}
+		.brand h1{font-size:16px;margin:0;letter-spacing:.2px}
+		.brand .sub{font-size:12px;color:var(--muted)}
+		.pill{font-family:var(--mono);font-size:12px;color:var(--muted);padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.7)}
+
+		.grid{display:grid;gap:12px;margin-top:14px}
+		@media(min-width:900px){
+			.grid{grid-template-columns: 1fr 1fr;}
+			.span-2{grid-column:1 / -1;}
+		}
+		.card{
+			background: var(--card);
+			border:1px solid var(--border);
+			box-shadow: var(--shadow);
+			border-radius: var(--radius);
+			padding:14px;
+		}
+		.card h2{font-size:14px;margin:0 0 10px}
+		.card h2.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+		.card h2.section-title .hint{font-size:12px;font-weight:600;color:var(--muted)}
+		.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+		.row > *{flex:1 1 auto; min-width:0}
+		@media(max-width:420px){
+			.row{flex-direction:column; align-items:stretch}
+		}
+		@media(max-width:640px){
+			/* Reduce vertical whitespace in forms on mobile */
+			label{margin:0 0 4px}
+			/* Prevent iOS Safari auto-zoom on focus (requires >=16px font-size) */
+			input,select,textarea{font-size:16px}
+			button{font-size:16px}
+			input,select,button,textarea{padding:10px}
+			.card{padding:12px}
+			/* Prevent flex items from stretching vertically when row becomes a column */
+			.row > *{flex:0 0 auto}
+		}
+
+		/* Register movement card (iOS-ish) */
+		.form-grid{display:grid;gap:10px}
+		@media(min-width:641px){
+			.form-grid.cols-2{grid-template-columns: 1fr 1fr}
+		}
+		.segment{display:flex;gap:8px;padding:6px;border:1px solid var(--border);border-radius:16px;background:#fff}
+		.segment button{width:auto; flex:1; border-radius:12px;padding:10px 12px;border:1px solid transparent;background:transparent;color:var(--muted)}
+		.segment button.active{background: var(--coralTint); border-color: var(--coralBorder); color: var(--coral)}
+		.register-actions{display:grid;grid-template-columns: 1.4fr .6fr;gap:10px}
+		@media(max-width:420px){
+			.register-actions{grid-template-columns: 1fr}
+		}
+		label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px}
+		input,select,button,textarea{
+			width:100%;
+			max-width:100%;
+			padding:12px;
+			border-radius: 12px;
+			border:1px solid var(--border);
+			background: #FFFFFF;
+			color: var(--text);
+			outline:none;
+		}
+		/* iOS date/month inputs can overflow their container */
+		input[type="date"],
+		input[type="month"]{
+			display:block;
+			min-width:0;
+			overflow:hidden;
+			text-overflow:ellipsis;
+			white-space:nowrap;
+			-webkit-appearance:none;
+		}
+		input::placeholder, textarea::placeholder{color:rgba(17,24,39,.45)}
+		input:focus,select:focus,textarea:focus{border-color: rgba(0,122,255,.55); box-shadow: 0 0 0 3px rgba(0,122,255,.12)}
+		button{cursor:pointer;font-weight:650}
+		.btn-primary{background: var(--accent); border-color: rgba(0,122,255,.25); color:#fff}
+		.btn-secondary{background: rgba(255,255,255,.9)}
+		.btn-danger{background: rgba(255,59,48,.12); border-color: rgba(255,59,48,.35); color: var(--danger)}
+		.btn-tinted{background: var(--tint); border-color: rgba(0,122,255,.18); color: var(--accent)}
+		.btn-small{padding:10px 12px;font-size:12px;border-radius:10px}
+		.help{font-size:12px;color:var(--muted);line-height:1.35}
+		.muted{color:var(--muted)}
+		.kpis{display:grid;gap:10px;grid-template-columns: 1fr 1fr}
+		.kpi{border:1px solid var(--border);border-radius: 14px;padding:12px;background:#fff}
+		.kpi .label{font-size:12px;color:var(--muted)}
+		.kpi .value{font-size:18px;margin-top:6px;font-weight:750;letter-spacing:.2px}
+		.kpi .value.negative{color: #FF3B30}
+		.kpi .value.positive{color: #34C759}
+
+		.table-wrap{overflow:auto}
+		table{width:100%;border-collapse:collapse}
+		th,td{font-size:12px;padding:10px 8px;border-bottom:1px solid var(--border);text-align:left;vertical-align:top}
+		th{color:var(--muted);font-weight:650}
+		tr:last-child td{border-bottom:none}
+		.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:4px 8px;font-size:11px;color:var(--muted);background:rgba(0,0,0,.02)}
+		.badge.pastel{border-color: rgba(0,0,0,.04)}
+		.dot{width:8px;height:8px;border-radius:999px;background:var(--accent)}
+		.dot.income{background:var(--ok)}
+		.dot.expense{background:var(--danger)}
+		.actions{display:flex;gap:8px}
+
+		/* Mobile: cards instead of wide tables */
+		.stack{display:grid;gap:10px}
+		.stack-card{border:1px solid var(--border);border-radius:16px;background:#fff;box-shadow:var(--shadow);padding:12px}
+		.stack-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+		.stack-title{font-weight:750}
+		.stack-sub{font-size:12px;color:var(--muted);margin-top:2px}
+		.stack-grid{display:grid;grid-template-columns: 1fr 1fr;gap:10px;margin-top:10px}
+		.stack-metric{border:1px solid var(--border);border-radius:14px;padding:10px;background:#fff}
+		.stack-metric .m-label{font-size:11px;color:var(--muted)}
+		.stack-metric .m-value{font-family:var(--mono);font-size:13px;margin-top:4px}
+		.cat-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;font-size:12px;border:1px solid rgba(0,0,0,.04)}
+
+		/* Category chips (mobile-first) */
+		.chips{display:grid;grid-template-columns: repeat(2, minmax(0, 1fr));gap:10px}
+		@media(min-width:641px){
+			.chips{grid-template-columns: repeat(3, minmax(0, 1fr))}
+		}
+		.chip{
+			appearance:none;
+			border:1px solid rgba(0,0,0,.06);
+			border-radius: 14px;
+			padding:10px 12px;
+			background:#fff;
+			text-align:left;
+			font-size:16px;
+			line-height:1.15;
+			cursor:pointer;
+			box-shadow: 0 1px 2px rgba(0,0,0,.02);
+		}
+		.chip .chip-row{display:flex;align-items:center;gap:10px;min-width:0}
+		.chip .chip-dot{width:10px;height:10px;border-radius:999px;flex:0 0 auto}
+		.chip .chip-text{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+		.chip.selected{border-color: var(--coralBorder); box-shadow: 0 0 0 3px rgba(255,111,97,.10)}
+		.chip:active{transform: scale(.99)}
+
+		/* Donut chart */
+		.donut-legend{display:grid;gap:6px;margin-top:10px}
+		.donut-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+		.donut-swatch{width:10px;height:10px;border-radius:999px}
+
+		.table-desktop{display:none !important}
+		.stack-mobile{display:block}
+
+		.nav{
+			position:fixed;left:0;right:0;bottom:0;
+			background: rgba(242,242,247,.92);
+			border-top:1px solid var(--border);
+			backdrop-filter: blur(16px);
+			padding:10px;
+			padding-bottom: calc(10px + var(--safe-bottom));
+			z-index:30;
+		}
+		.nav-inner{max-width:980px;margin:0 auto;display:grid;grid-template-columns: 1fr 1fr 1fr;gap:10px}
+		.nav button{padding:12px;border-radius:14px}
+		.nav button[aria-current="page"]{border-color: var(--coralBorder);background: rgba(255,111,97,.12);color: var(--coral)}
+
+		.view{display:none}
+		.view.active{display:block}
+
+		.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;background:rgba(255,255,255,.96);border:1px solid var(--border);border-radius:999px;padding:10px 14px;font-size:12px;color:var(--text);box-shadow: 0 8px 24px rgba(0,0,0,.10);display:none}
+		.toast.warn{background: rgba(255,111,97,.14); border-color: var(--coralBorder); color: #7A271A}
+		.toast.show{display:block}
+	</style>
+</head>
+<body>
+<header>
+	<div class="header-inner">
+		<div class="brand">
+			<h1>Despeses i ingressos</h1>
+			<div class="sub">Mobile-first · € · totals per categoria per mes</div>
+		</div>
+		<div id="storagePill" class="pill" title="Les dades es guarden al navegador">Local</div>
+	</div>
+</header>
+
+<main class="container">
+	<section id="viewAdd" class="view active">
+		<div class="grid">
+			<div class="card span-2">
+				<h2 class="section-title">Registrar moviment <span class="hint">€</span></h2>
+				<div class="form-grid cols-2">
+					<div>
+						<label>Tipus</label>
+						<div class="segment" role="tablist" aria-label="Tipus moviment">
+							<button id="segExpense" type="button" class="active" aria-selected="true">Despesa</button>
+							<button id="segIncome" type="button" aria-selected="false">Ingrés</button>
+						</div>
+						<select id="type" style="display:none">
+							<option value="expense">Despesa</option>
+							<option value="income">Ingrés</option>
+						</select>
+					</div>
+					<div>
+						<label for="date">Data</label>
+						<input id="date" type="date" />
+					</div>
+					<div>
+						<label for="amount">Import (€)</label>
+						<input id="amount" inputmode="decimal" placeholder="Ex.: 23,50" />
+					</div>
+					<div>
+						<label>Categoria (obligatòria)</label>
+						<div id="categoryChips" class="chips" role="radiogroup" aria-label="Categoria"></div>
+						<select id="category" style="display:none"></select>
+					</div>
+					<div style="grid-column:1 / -1">
+						<label for="note">Nota (opcional)</label>
+						<input id="note" placeholder="Ex.: compra setmanal" />
+					</div>
+					<div class="register-actions" style="grid-column:1 / -1">
+						<button id="btnAdd" class="btn-primary">Afegir</button>
+						<button id="btnQuickAddToday" class="btn-secondary">Avui</button>
+					</div>
+				</div>
+				<p class="help" style="margin:10px 2px 0">Les dades es guarden al teu dispositiu (localStorage). Si canvies de navegador o esborres dades, es perdran. Pots exportar/importar JSON a la pestanya *Moviments*.</p>
+			</div>
+
+			<div class="card">
+				<h2>Resum del mes</h2>
+				<div class="row" style="margin-bottom:10px">
+					<div style="min-width: 200px">
+						<label for="monthPicker">Mes</label>
+						<input id="monthPicker" type="month" />
+					</div>
+					<div style="min-width: 160px">
+						<label>&nbsp;</label>
+						<button id="btnThisMonth" class="btn-secondary">Aquest mes</button>
+					</div>
+				</div>
+				<div class="kpis">
+					<div class="kpi">
+						<div class="label">Ingressos</div>
+						<div id="kpiIncome" class="value positive">0,00 €</div>
+					</div>
+					<div class="kpi">
+						<div class="label">Despeses</div>
+						<div id="kpiExpense" class="value negative">0,00 €</div>
+					</div>
+					<div class="kpi" style="grid-column:1 / -1">
+						<div class="label">Balanç</div>
+						<div id="kpiNet" class="value">0,00 €</div>
+					</div>
+				</div>
+				<div style="margin-top:12px">
+					<label style="margin:0 0 6px">Gràfic (balanç)</label>
+					<div style="display:flex;justify-content:center">
+						<svg id="donutChart" width="140" height="140" viewBox="0 0 140 140" aria-label="Gràfic de balanç per categoria" role="img"></svg>
+					</div>
+					<div id="donutCenter" class="help" style="text-align:center;margin-top:6px">Balanç</div>
+					<div id="donutLegend" class="donut-legend" aria-label="Llegenda del gràfic"></div>
+					<p class="help" style="text-align:center;margin:6px 0 0">Distribució del balanç per categoria.</p>
+				</div>
+			</div>
+
+			<div class="card">
+				<h2>Totals per categoria (mes)</h2>
+				<div style="margin-bottom:10px">
+					<label for="catFilter">Filtrar categoria</label>
+					<select id="catFilter"></select>
+				</div>
+				<div class="table-wrap table-desktop">
+					<table>
+						<thead>
+							<tr>
+								<th>Categoria</th>
+								<th>Ingressos</th>
+								<th>Despeses</th>
+								<th>Balanç</th>
+							</tr>
+						</thead>
+						<tbody id="tbodyMonthByCat"></tbody>
+					</table>
+				</div>
+				<div class="stack stack-mobile" id="stackMonthByCat"></div>
+			</div>
+		</div>
+	</section>
+
+	<section id="viewHistory" class="view">
+		<div class="grid">
+			<div class="card span-2">
+				<h2>Moviments</h2>
+				<div class="row" style="margin-bottom:10px">
+					<div style="min-width:180px">
+						<label for="historyMonth">Filtrar per mes</label>
+						<input id="historyMonth" type="month" />
+					</div>
+					<div style="min-width:160px">
+						<label for="historyType">Tipus</label>
+						<select id="historyType">
+							<option value="all">Tots</option>
+							<option value="income">Ingressos</option>
+							<option value="expense">Despeses</option>
+						</select>
+					</div>
+					<div style="min-width:220px">
+						<label for="historyCategory">Categoria</label>
+						<select id="historyCategory"></select>
+					</div>
+				</div>
+				<div class="row">
+					<button id="btnClearFilters" class="btn-secondary">Netejar filtres</button>
+					<button id="btnExport" class="btn-secondary">Exportar JSON</button>
+					<button id="btnImport" class="btn-secondary">Importar JSON</button>
+				</div>
+				<div id="importArea" style="display:none; margin-top:10px">
+					<label for="importText">Enganxa el JSON exportat</label>
+					<textarea id="importText" rows="6" placeholder='{"version":1,"items":[...]}'></textarea>
+					<div class="row" style="margin-top:10px">
+						<button id="btnDoImport" class="btn-primary">Importar</button>
+						<button id="btnCancelImport" class="btn-secondary">Cancel·lar</button>
+					</div>
+					<p class="help" style="margin:8px 2px 0">Importar substituirà les dades actuals.</p>
+				</div>
+				<!-- Mòbil-first: Moviments es mostra només en caixes (cards). -->
+				<div class="stack stack-mobile" id="stackHistory" style="margin-top:12px"></div>
+			</div>
+		</div>
+	</section>
+
+	<section id="viewStats" class="view">
+		<div class="grid">
+			<div class="card span-2">
+				<h2>Històric per mesos (totals)</h2>
+				<p class="help" style="margin:0 0 12px">Mostra totals mensuals d’ingressos, despeses i balanç, i els totals per categoria del mes seleccionat.</p>
+				<div class="row" style="margin-bottom:10px">
+					<div style="min-width:200px">
+						<label for="statsMonth">Mes</label>
+						<input id="statsMonth" type="month" />
+					</div>
+					<div style="min-width:160px">
+						<label>&nbsp;</label>
+						<button id="btnStatsThisMonth" class="btn-secondary">Aquest mes</button>
+					</div>
+				</div>
+				<div class="kpis">
+					<div class="kpi">
+						<div class="label">Ingressos (mes)</div>
+						<div id="kpiStatsIncome" class="value positive">0,00 €</div>
+					</div>
+					<div class="kpi">
+						<div class="label">Despeses (mes)</div>
+						<div id="kpiStatsExpense" class="value negative">0,00 €</div>
+					</div>
+					<div class="kpi" style="grid-column:1 / -1">
+						<div class="label">Balanç (mes)</div>
+						<div id="kpiStatsNet" class="value">0,00 €</div>
+					</div>
+				</div>
+				<div class="table-wrap table-desktop">
+					<table>
+						<thead>
+							<tr>
+								<th>Mes</th>
+								<th>Ingressos</th>
+								<th>Despeses</th>
+								<th>Balanç</th>
+							</tr>
+						</thead>
+						<tbody id="tbodyMonths"></tbody>
+					</table>
+				</div>
+			</div>
+
+			<div class="card span-2">
+				<h2>Totals per categoria (mes seleccionat)</h2>
+				<div class="table-wrap table-desktop">
+					<table>
+						<thead>
+							<tr>
+								<th>Categoria</th>
+								<th>Ingressos</th>
+								<th>Despeses</th>
+								<th>Balanç</th>
+							</tr>
+						</thead>
+						<tbody id="tbodyStatsByCat"></tbody>
+					</table>
+				</div>
+				<div class="stack stack-mobile" id="stackStatsByCat"></div>
+			</div>
+
+			<div class="card span-2">
+				<h2>Gestió</h2>
+				<div class="row">
+					<button id="btnWipe" class="btn-danger">Esborrar totes les dades</button>
+					<button id="btnDemo" class="btn-secondary">Carregar dades demo</button>
+				</div>
+				<p class="help" style="margin:10px 2px 0">*Esborrar* elimina tots els moviments guardats en aquest navegador.</p>
+			</div>
+		</div>
+	</section>
+</main>
+
+<nav class="nav" aria-label="Navegació">
+	<div class="nav-inner">
+		<button id="tabAdd" aria-current="page">Afegir</button>
+		<button id="tabHistory">Moviments</button>
+		<button id="tabStats">Històric</button>
+	</div>
+</nav>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+	// Categories obligatòries (exactes)
+	const CATEGORIES = [
+		"Supermercat",
+		"Oci",
+		"Cosmetica i estètica",
+		"Roba i complements",
+		"Transport",
+		"SJD",
+		"Gimnàs",
+		"Telèfon, TV, Internet",
+		"Lloguer",
+		"COIB",
+	]
+
+	// Pastel colors per category (soft iOS-like)
+	const CAT_STYLES = {
+		"Supermercat": { bg: "#E8F5E9", text: "#1B5E20", dot: "#66BB6A" },
+		"Oci": { bg: "#FFF3E0", text: "#8D4B00", dot: "#FFB74D" },
+		"Cosmetica i estètica": { bg: "#FCE4EC", text: "#8E2A57", dot: "#F48FB1" },
+		"Roba i complements": { bg: "#EDE7F6", text: "#4A2C82", dot: "#B39DDB" },
+		"Transport": { bg: "#E3F2FD", text: "#0D47A1", dot: "#64B5F6" },
+		"SJD": { bg: "#E0F7FA", text: "#006064", dot: "#4DD0E1" },
+		"Gimnàs": { bg: "#E8F5E9", text: "#1B5E20", dot: "#81C784" },
+		"Telèfon, TV, Internet": { bg: "#E0F2F1", text: "#004D40", dot: "#4DB6AC" },
+		"Lloguer": { bg: "#FFFDE7", text: "#6D4C00", dot: "#FFD54F" },
+		"COIB": { bg: "#E1F5FE", text: "#01579B", dot: "#81D4FA" },
+	}
+
+	function catStyle(category){
+		return CAT_STYLES[category] || { bg: "#F3F4F6", text: "#374151", dot: "#9CA3AF" }
+	}
+
+	function catPillHtml(category){
+		const s = catStyle(category)
+		return `<span class="cat-pill" style="background:${s.bg}; color:${s.text}"><span class="dot" style="background:${s.dot}"></span>${category}</span>`
+	}
+
+	const STORAGE_KEY = "ada_finance_v1"
+
+	const $ = (id) => document.getElementById(id)
+	const fmtEUR = new Intl.NumberFormat("ca-ES", { style: "currency", currency: "EUR" })
+
+	function showToast(msg, variant="default"){
+		const t = $("toast")
+		t.textContent = msg
+		t.classList.remove("warn")
+		if(variant === "warn") t.classList.add("warn")
+		t.classList.add("show")
+		clearTimeout(showToast._timer)
+		showToast._timer = setTimeout(() => t.classList.remove("show"), 2200)
+	}
+
+	function todayISO(){
+		const d = new Date()
+		const off = d.getTimezoneOffset()
+		const local = new Date(d.getTime() - off*60*1000)
+		return local.toISOString().slice(0,10)
+	}
+	function monthISO(dateISO){
+		return dateISO.slice(0,7)
+	}
+	function thisMonthISO(){
+		return todayISO().slice(0,7)
+	}
+
+	function parseAmount(raw){
+		if(raw == null) return null
+		const s = String(raw).trim()
+		if(!s) return null
+		// accept 12,34 or 12.34
+		const normalized = s.replace(/\./g, "").replace(/,/g, ".")
+		const n = Number(normalized)
+		if(!Number.isFinite(n)) return null
+		return Math.round(n * 100) / 100
+	}
+
+	function loadState(){
+		try{
+			const raw = localStorage.getItem(STORAGE_KEY)
+			if(!raw) return { version:1, items:[] }
+			const obj = JSON.parse(raw)
+			if(!obj || obj.version !== 1 || !Array.isArray(obj.items)) return { version:1, items:[] }
+			return obj
+		}catch{ return { version:1, items:[] } }
+	}
+	function saveState(state){
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+	}
+
+	function uuid(){
+		// small UUID-like id
+		return "m_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16)
+	}
+
+	function setCategoryOptions(selectEl, includeAll=false){
+		selectEl.innerHTML = ""
+		if(includeAll){
+			const optAll = document.createElement("option")
+			optAll.value = "all"
+			optAll.textContent = "Totes"
+			selectEl.appendChild(optAll)
+		}
+		for(const c of CATEGORIES){
+			const opt = document.createElement("option")
+			opt.value = c
+			opt.textContent = c
+			selectEl.appendChild(opt)
+		}
+	}
+
+	function renderCategoryChips(){
+		const wrap = $("categoryChips")
+		const sel = $("category")
+		if(!wrap || !sel) return
+		wrap.innerHTML = ""
+		const current = sel.value || CATEGORIES[0]
+		for(const c of CATEGORIES){
+			const s = catStyle(c)
+			const btn = document.createElement("button")
+			btn.type = "button"
+			btn.className = "chip"
+			btn.setAttribute("role", "radio")
+			btn.setAttribute("aria-checked", c === current ? "true" : "false")
+			btn.dataset.value = c
+			btn.style.background = s.bg
+			btn.style.color = s.text
+			btn.innerHTML = `
+				<div class="chip-row">
+					<span class="chip-dot" style="background:${s.dot}"></span>
+					<span class="chip-text">${c}</span>
+				</div>
+			`
+			if(c === current) btn.classList.add("selected")
+			wrap.appendChild(btn)
+		}
+	}
+
+	function setSelectedCategory(category){
+		const sel = $("category")
+		if(!sel) return
+		sel.value = category
+		renderCategoryChips()
+	}
+
+	function ensureCategorySelects(){
+		const cat = $("category")
+		const hist = $("historyCategory")
+		if(cat && cat.options.length === 0) setCategoryOptions(cat)
+		if(hist && hist.options.length === 0) setCategoryOptions(hist, true)
+	}
+
+	function getItemsSorted(state){
+		return [...state.items].sort((a,b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt))
+	}
+
+	function filterItems(state, { month=null, type="all", category="all" } = {}){
+		return getItemsSorted(state).filter(it => {
+			if(month && monthISO(it.date) !== month) return false
+			if(type !== "all" && it.type !== type) return false
+			if(category !== "all" && it.category !== category) return false
+			return true
+		})
+	}
+
+	function totalsByMonth(state){
+		// returns map month -> {income, expense}
+		const map = new Map()
+		for(const it of state.items){
+			const m = monthISO(it.date)
+			if(!map.has(m)) map.set(m, { income:0, expense:0 })
+			const row = map.get(m)
+			row[it.type] += it.amount
+		}
+		return map
+	}
+
+	function totalsByCategoryForMonth(state, month){
+		const byCat = new Map()
+		for(const c of CATEGORIES){ byCat.set(c, { income:0, expense:0 }) }
+		for(const it of state.items){
+			if(monthISO(it.date) !== month) continue
+			if(!byCat.has(it.category)) byCat.set(it.category, { income:0, expense:0 })
+			byCat.get(it.category)[it.type] += it.amount
+		}
+		return byCat
+	}
+
+	function renderDonut(byCat){
+		const svg = $("donutChart")
+		const center = $("donutCenter")
+		const legend = $("donutLegend")
+		if(!svg) return
+		svg.innerHTML = ""
+		if(legend) legend.innerHTML = ""
+		const filter = getCatFilter()
+		const segments = []
+		let totalAbs = 0
+		let totalNet = 0
+		for(const c of CATEGORIES){
+			if(filter !== "all" && c !== filter) continue
+			const v = byCat.get(c) || { income:0, expense:0 }
+			const net = v.income - v.expense
+			const w = Math.abs(net)
+			if(w <= 0) continue
+			segments.push({ c, net, w })
+			totalAbs += w
+			totalNet += net
+		}
+		if(center) center.textContent = `Balanç: ${fmtEUR.format(totalNet)}`
+		if(totalAbs <= 0){
+			// Empty ring
+			const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle")
+			circle.setAttribute("cx","70")
+			circle.setAttribute("cy","70")
+			circle.setAttribute("r","52")
+			circle.setAttribute("fill","none")
+			circle.setAttribute("stroke", "#E5E5EA")
+			circle.setAttribute("stroke-width","16")
+			svg.appendChild(circle)
+			return
+		}
+
+		const r = 52
+		const cx = 70
+		const cy = 70
+		const strokeW = 16
+		const C = 2 * Math.PI * r
+		let offset = 0
+		for(const seg of segments){
+			const s = catStyle(seg.c)
+			const len = (seg.w / totalAbs) * C
+			const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle")
+			circle.setAttribute("cx", String(cx))
+			circle.setAttribute("cy", String(cy))
+			circle.setAttribute("r", String(r))
+			circle.setAttribute("fill", "none")
+			circle.setAttribute("stroke", s.dot)
+			circle.setAttribute("stroke-width", String(strokeW))
+			circle.setAttribute("stroke-linecap", "round")
+			circle.setAttribute("transform", `rotate(-90 ${cx} ${cy})`)
+			circle.setAttribute("stroke-dasharray", `${len} ${C-len}`)
+			circle.setAttribute("stroke-dashoffset", String(-offset))
+			circle.setAttribute("opacity", "0.95")
+			circle.appendChild(makeSvgTitle(`${seg.c}: ${fmtEUR.format(seg.net)}`))
+			svg.appendChild(circle)
+
+			if(legend){
+				const pct = Math.round((seg.w / totalAbs) * 100)
+				const item = document.createElement("div")
+				item.className = "donut-item"
+				item.innerHTML = `
+					<span class="donut-swatch" style="background:${s.dot}"></span>
+					<span style="flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${seg.c}</span>
+					<span style="font-family:var(--mono); color:var(--text)">${pct}%</span>
+				`
+				legend.appendChild(item)
+			}
+			offset += len
+		}
+		// Hole
+		const hole = document.createElementNS("http://www.w3.org/2000/svg", "circle")
+		hole.setAttribute("cx","70")
+		hole.setAttribute("cy","70")
+		hole.setAttribute("r","38")
+		hole.setAttribute("fill", "rgba(255,255,255,.96)")
+		svg.appendChild(hole)
+	}
+
+	function makeSvgTitle(text){
+		const t = document.createElementNS("http://www.w3.org/2000/svg", "title")
+		t.textContent = text
+		return t
+	}
+
+	function setCatFilterOptions(){
+		const sel = $("catFilter")
+		if(!sel) return
+		sel.innerHTML = ""
+		const optAll = document.createElement("option")
+		optAll.value = "all"
+		optAll.textContent = "Totes"
+		sel.appendChild(optAll)
+		for(const c of CATEGORIES){
+			const opt = document.createElement("option")
+			opt.value = c
+			opt.textContent = c
+			sel.appendChild(opt)
+		}
+	}
+
+	function getCatFilter(){
+		const el = $("catFilter")
+		return (el && el.value ? el.value : "all")
+	}
+
+		function renderMonthByCatStack(byCat){
+		const wrap = $("stackMonthByCat")
+		if(!wrap) return
+		wrap.innerHTML = ""
+		const filter = getCatFilter()
+		for(const c of CATEGORIES){
+			if(filter !== "all" && c !== filter) continue
+			const v = byCat.get(c) || { income:0, expense:0 }
+			const bal = v.income - v.expense
+			const card = document.createElement("div")
+			card.className = "stack-card"
+			card.innerHTML = `
+				<div class="stack-top">
+					<div>
+						<div class="stack-title">${catPillHtml(c)}</div>
+						<div class="stack-sub">Totals del mes</div>
+					</div>
+					<span class="badge pastel" style="background:${catStyle(c).bg}; color:${catStyle(c).text}"><span class="dot" style="background:${catStyle(c).dot}"></span>Categoria</span>
+				</div>
+				<div class="stack-grid">
+					<div class="stack-metric"><div class="m-label">Ingressos</div><div class="m-value">${fmtEUR.format(v.income)}</div></div>
+					<div class="stack-metric"><div class="m-label">Despeses</div><div class="m-value">${fmtEUR.format(v.expense)}</div></div>
+					<div class="stack-metric" style="grid-column:1 / -1"><div class="m-label">Balanç</div><div class="m-value">${fmtEUR.format(bal)}</div></div>
+				</div>
+			`
+			wrap.appendChild(card)
+		}
+	}
+
+	function renderHistoryStack(items){
+		const wrap = $("stackHistory")
+		if(!wrap) return
+		wrap.innerHTML = ""
+		if(items.length===0){
+			wrap.innerHTML = `<div class="stack-card muted">Cap moviment amb aquests filtres.</div>`
+			return
+		}
+		for(const it of items){
+			const amount = it.type === "income" ? it.amount : -it.amount
+			const badge = it.type === "income"
+				? `<span class="badge"><span class="dot income"></span>Ingrés</span>`
+				: `<span class="badge"><span class="dot expense"></span>Despesa</span>`
+			const card = document.createElement("div")
+			card.className = "stack-card"
+			card.innerHTML = `
+				<div class="stack-top">
+					<div>
+						<div class="stack-title">${catPillHtml(it.category)}</div>
+						<div class="stack-sub">${it.date}${it.note ? ' · ' + escapeHtml(it.note) : ''}</div>
+					</div>
+					<div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px">
+						${badge}
+						<div style="font-family:var(--mono); font-weight:750">${fmtEUR.format(amount)}</div>
+					</div>
+				</div>
+				<div style="margin-top:10px">
+					<button class="btn-small btn-danger" style="width:100%" data-del="${it.id}">Eliminar</button>
+				</div>
+			`
+			wrap.appendChild(card)
+		}
+	}
+
+	function renderStatsByCatStack(byCat){
+		const wrap = $("stackStatsByCat")
+		if(!wrap) return
+		wrap.innerHTML = ""
+		for(const c of CATEGORIES){
+			const v = byCat.get(c) || { income:0, expense:0 }
+			const bal = v.income - v.expense
+			const card = document.createElement("div")
+			card.className = "stack-card"
+			card.innerHTML = `
+				<div class="stack-top">
+					<div>
+						<div class="stack-title">${catPillHtml(c)}</div>
+						<div class="stack-sub">Totals del mes seleccionat</div>
+					</div>
+				</div>
+				<div class="stack-grid">
+					<div class="stack-metric"><div class="m-label">Ingressos</div><div class="m-value">${fmtEUR.format(v.income)}</div></div>
+					<div class="stack-metric"><div class="m-label">Despeses</div><div class="m-value">${fmtEUR.format(v.expense)}</div></div>
+					<div class="stack-metric" style="grid-column:1 / -1"><div class="m-label">Balanç</div><div class="m-value">${fmtEUR.format(bal)}</div></div>
+				</div>
+			`
+			wrap.appendChild(card)
+		}
+	}
+
+	function renderMonthSummary(state){
+		const month = $("monthPicker").value || thisMonthISO()
+		$("monthPicker").value = month
+
+		const byCat = totalsByCategoryForMonth(state, month)
+		renderMonthByCatStack(byCat)
+		renderDonut(byCat)
+		let totalIncome = 0
+		let totalExpense = 0
+		for(const [_,v] of byCat){ totalIncome += v.income; totalExpense += v.expense }
+		$("kpiIncome").textContent = fmtEUR.format(totalIncome)
+		$("kpiExpense").textContent = fmtEUR.format(totalExpense)
+		const net = totalIncome - totalExpense
+		$("kpiNet").textContent = fmtEUR.format(net)
+		$("kpiNet").classList.toggle("positive", net >= 0)
+		$("kpiNet").classList.toggle("negative", net < 0)
+
+		// Avís quan el balanç baixa de -1800 €
+		if(net < -1800){
+			showToast("Avís: balanç per sota de -1.800 € (" + fmtEUR.format(net) + ")", "warn")
+		}
+
+		const tbody = $("tbodyMonthByCat")
+		tbody.innerHTML = ""
+		const filter = getCatFilter()
+		for(const c of CATEGORIES){
+			if(filter !== "all" && c !== filter) continue
+			const v = byCat.get(c) || { income:0, expense:0 }
+			const tr = document.createElement("tr")
+			const bal = v.income - v.expense
+			tr.innerHTML = `
+				<td>${c}</td>
+				<td>${fmtEUR.format(v.income)}</td>
+				<td>${fmtEUR.format(v.expense)}</td>
+				<td>${fmtEUR.format(bal)}</td>
+			`
+			tbody.appendChild(tr)
+		}
+	}
+
+	function renderHistory(state){
+		const month = $("historyMonth").value || null
+		const type = $("historyType").value
+		const category = $("historyCategory").value
+
+		const items = filterItems(state, { month, type, category })
+		renderHistoryStack(items)
+		const tbody = $("tbodyHistory")
+		// Desktop table might not exist (mobile-first mode)
+		if(!tbody) return
+		tbody.innerHTML = ""
+
+		if(items.length === 0){
+			const tr = document.createElement("tr")
+			tr.innerHTML = `<td colspan="6" class="muted">Cap moviment amb aquests filtres.</td>`
+			tbody.appendChild(tr)
+			return
+		}
+
+		for(const it of items){
+			const tr = document.createElement("tr")
+			const badge = it.type === "income"
+				? `<span class="badge"><span class="dot income"></span>Ingrés</span>`
+				: `<span class="badge"><span class="dot expense"></span>Despesa</span>`
+			const amount = it.type === "income" ? it.amount : -it.amount
+			tr.innerHTML = `
+				<td>${it.date}</td>
+				<td>${badge}</td>
+				<td>${it.category}</td>
+				<td>${it.note ? escapeHtml(it.note) : ""}</td>
+				<td style="text-align:right; font-family:var(--mono)">${fmtEUR.format(amount)}</td>
+				<td>
+					<div class="actions">
+						<button class="btn-small btn-danger" data-del="${it.id}">Eliminar</button>
+					</div>
+				</td>
+			`
+			tbody.appendChild(tr)
+		}
+	}
+
+	function renderStats(state){
+		const monthMap = totalsByMonth(state)
+		const months = [...monthMap.keys()].sort((a,b)=>b.localeCompare(a))
+		const tbody = $("tbodyMonths")
+		tbody.innerHTML = ""
+
+		if(months.length === 0){
+			const tr = document.createElement("tr")
+			tr.innerHTML = `<td colspan="4" class="muted">Encara no hi ha dades.</td>`
+			tbody.appendChild(tr)
+		}else{
+			for(const m of months){
+				const v = monthMap.get(m)
+				const net = v.income - v.expense
+				const tr = document.createElement("tr")
+				tr.innerHTML = `
+					<td><button class="btn-small btn-secondary" data-pick-month="${m}" style="width:auto">${m}</button></td>
+					<td>${fmtEUR.format(v.income)}</td>
+					<td>${fmtEUR.format(v.expense)}</td>
+					<td>${fmtEUR.format(net)}</td>
+				`
+				tbody.appendChild(tr)
+			}
+		}
+
+		const selected = $("statsMonth").value || thisMonthISO()
+		$("statsMonth").value = selected
+		renderStatsByCategory(state, selected)
+	}
+
+	function renderStatsByCategory(state, month){
+		const byCat = totalsByCategoryForMonth(state, month)
+		renderStatsByCatStack(byCat)
+		let totalIncome = 0
+		let totalExpense = 0
+		for(const [_,v] of byCat){ totalIncome += v.income; totalExpense += v.expense }
+		const net = totalIncome - totalExpense
+		const elI = $("kpiStatsIncome")
+		const elE = $("kpiStatsExpense")
+		const elN = $("kpiStatsNet")
+		if(elI) elI.textContent = fmtEUR.format(totalIncome)
+		if(elE) elE.textContent = fmtEUR.format(totalExpense)
+		if(elN){
+			elN.textContent = fmtEUR.format(net)
+			elN.classList.toggle("positive", net >= 0)
+			elN.classList.toggle("negative", net < 0)
+		}
+		const tbody = $("tbodyStatsByCat")
+		tbody.innerHTML = ""
+		for(const c of CATEGORIES){
+			const v = byCat.get(c) || { income:0, expense:0 }
+			const bal = v.income - v.expense
+			const tr = document.createElement("tr")
+			tr.innerHTML = `
+				<td>${c}</td>
+				<td>${fmtEUR.format(v.income)}</td>
+				<td>${fmtEUR.format(v.expense)}</td>
+				<td>${fmtEUR.format(bal)}</td>
+			`
+			tbody.appendChild(tr)
+		}
+	}
+
+	function escapeHtml(s){
+		return String(s)
+			.replaceAll("&","&amp;")
+			.replaceAll("<","&lt;")
+			.replaceAll(">","&gt;")
+			.replaceAll('"',"&quot;")
+			.replaceAll("'","&#039;")
+	}
+
+	function renderAll(){
+		const state = loadState()
+		renderMonthSummary(state)
+		renderHistory(state)
+		renderStats(state)
+	}
+
+	function addItem(){
+		const type = $("type").value
+		const date = $("date").value
+		const category = $("category").value
+		const amount = parseAmount($("amount").value)
+		const note = $("note").value.trim()
+
+		if(!date){ showToast("Selecciona una data"); return }
+		if(!CATEGORIES.includes(category)){ showToast("Categoria no vàlida"); return }
+		if(amount == null || amount <= 0){ showToast("Import no vàlid"); return }
+
+		const state = loadState()
+		state.items.push({
+			id: uuid(),
+			type,
+			date,
+			category,
+			amount,
+			note: note || "",
+			createdAt: new Date().toISOString(),
+		})
+		saveState(state)
+		$("amount").value = ""
+		$("note").value = ""
+		showToast("Moviment afegit")
+		renderAll()
+	}
+
+	function deleteItem(id){
+		const state = loadState()
+		const before = state.items.length
+		state.items = state.items.filter(it => it.id !== id)
+		if(state.items.length !== before){
+			saveState(state)
+			showToast("Moviment eliminat")
+			renderAll()
+		}
+	}
+
+	function exportJSON(){
+		const state = loadState()
+		const payload = JSON.stringify(state, null, 2)
+		// mobile-friendly: use share/download via blob
+		const blob = new Blob([payload], { type:"application/json" })
+		const url = URL.createObjectURL(blob)
+		const a = document.createElement("a")
+		a.href = url
+		a.download = `despeses-ingressos_${new Date().toISOString().slice(0,10)}.json`
+		a.click()
+		URL.revokeObjectURL(url)
+		showToast("JSON exportat")
+	}
+
+	function beginImport(){
+		$("importArea").style.display = "block"
+		$("importText").value = ""
+	}
+	function cancelImport(){
+		$("importArea").style.display = "none"
+	}
+	function doImport(){
+		try{
+			let txt = $("importText").value
+			// If user pasted from HTML/email/chat, convert <br> to newlines
+			txt = txt.replace(/<br\s*\/?>/gi, "\n")
+			// If user pasted with escape backslashes (\{ \[ \]) remove them
+			txt = txt.replace(/\\([\{\}\[\]])/g, "$1")
+			txt = txt.trim()
+			const obj = JSON.parse(txt)
+			if(!obj || obj.version !== 1 || !Array.isArray(obj.items)) throw new Error("format")
+
+			function fixCategory(raw){
+				if(typeof raw !== "string") return raw
+				// Normalize unicode
+				let s = raw.normalize("NFC")
+				// Fix common mojibake seen when copying between apps
+				const map = {
+					"GimnÃ s": "Gimnàs",
+					"GimnĂ s": "Gimnàs",
+					"TelÃ¨fon, TV, Internet": "Telèfon, TV, Internet",
+					"TelĂ¨fon, TV, Internet": "Telèfon, TV, Internet",
+					"Cosmetica i estÃ¨tica": "Cosmetica i estètica",
+					"Cosmetica i estĂ¨tica": "Cosmetica i estètica",
+				}
+				if(map[s]) s = map[s]
+				return s
+			}
+
+			// basic validation
+			for(const it of obj.items){
+				if(!it || typeof it.id !== "string" || (it.type !== "income" && it.type !== "expense")) throw new Error("item")
+				if(typeof it.date !== "string" || it.date.length !== 10) throw new Error("date")
+				if(typeof it.category !== "string") throw new Error("cat")
+				it.category = fixCategory(it.category)
+				if(typeof it.amount !== "number" || !Number.isFinite(it.amount) || it.amount <= 0) throw new Error("amount")
+				if(!CATEGORIES.includes(it.category)) throw new Error("category")
+			}
+			saveState(obj)
+			cancelImport()
+			showToast("Import fet")
+			renderAll()
+		}catch{
+			showToast("JSON no vàlid")
+		}
+	}
+
+	function wipeAll(){
+		if(!confirm("Segur que vols esborrar totes les dades?")) return
+		saveState({ version:1, items:[] })
+		showToast("Dades esborrades")
+		renderAll()
+	}
+
+	function loadDemo(){
+		const demoMonth = thisMonthISO()
+		const [y,m] = demoMonth.split("-")
+		const mk = (day, type, cat, amount, note) => ({
+			id: uuid(), type, category:cat, amount, note,
+			date: `${y}-${m}-${String(day).padStart(2,"0")}`,
+			createdAt: new Date().toISOString(),
+		})
+		const items = [
+			mk(2,"expense","Supermercat", 34.60, "Compra"),
+			mk(5,"expense","Transport", 10.00, "Metro"),
+			mk(7,"expense","Oci", 18.90, "Cinema"),
+			mk(10,"income","Transport", 5.00, "Reemborsament"),
+			mk(12,"expense","Roba i complements", 29.99, "Samareta"),
+			mk(15,"expense","Cosmetica i estètica", 12.50, "Crema"),
+			mk(20,"income","Supermercat", 2.00, "Cupó"),
+		]
+		saveState({ version:1, items })
+		showToast("Demo carregada")
+		renderAll()
+	}
+
+	function setView(name){
+		for(const v of ["Add","History","Stats"]){
+			$("view"+v).classList.toggle("active", v===name)
+			$("tab"+v).setAttribute("aria-current", v===name ? "page" : "false")
+		}
+	}
+
+	function updateStoragePill(){
+		let ok = true
+		try{
+			localStorage.setItem("__t", "1")
+			localStorage.removeItem("__t")
+		}catch{ ok = false }
+		$("storagePill").textContent = ok ? "Local" : "Sense storage"
+		$("storagePill").style.borderColor = ok ? "var(--border)" : "rgba(255,107,107,.6)"
+	}
+
+	// Init
+	setCategoryOptions($("category"))
+	setCategoryOptions($("historyCategory"), true)
+	setCatFilterOptions()
+	// Chips UI for category
+	$("category").value = $("category").value || CATEGORIES[0]
+	renderCategoryChips()
+	// iOS file preview sometimes delays DOM updates; re-ensure options exist.
+	ensureCategorySelects()
+	setTimeout(ensureCategorySelects, 0)
+	setTimeout(ensureCategorySelects, 250)
+	$("date").value = todayISO()
+	$("monthPicker").value = thisMonthISO()
+	$("statsMonth").value = thisMonthISO()
+
+	updateStoragePill()
+	renderAll()
+
+	// Events
+	$("btnQuickAddToday").addEventListener("click", () => { $("date").value = todayISO(); showToast("Data: avui") })
+	$("btnAdd").addEventListener("click", addItem)
+	$("amount").addEventListener("keydown", (e)=>{ if(e.key==="Enter") addItem() })
+
+	// Segmented control for Type (iOS-ish)
+	function setTypeSegment(value){
+		$("type").value = value
+		const isExpense = value === "expense"
+		$("segExpense").classList.toggle("active", isExpense)
+		$("segIncome").classList.toggle("active", !isExpense)
+		$("segExpense").setAttribute("aria-selected", isExpense ? "true" : "false")
+		$("segIncome").setAttribute("aria-selected", !isExpense ? "true" : "false")
+	}
+	$("segExpense").addEventListener("click", ()=>setTypeSegment("expense"))
+	$("segIncome").addEventListener("click", ()=>setTypeSegment("income"))
+	setTypeSegment($("type").value)
+	$("category").addEventListener("focus", ensureCategorySelects)
+	$("historyCategory").addEventListener("focus", ensureCategorySelects)
+	$("category").addEventListener("change", () => renderCategoryChips())
+	$("categoryChips").addEventListener("click", (e)=>{
+		const btn = e.target.closest("button[data-value]")
+		if(!btn) return
+		setSelectedCategory(btn.dataset.value)
+	})
+	document.addEventListener("visibilitychange", () => {
+		if(!document.hidden) ensureCategorySelects()
+	})
+
+	$("btnThisMonth").addEventListener("click", ()=>{ $("monthPicker").value = thisMonthISO(); renderAll() })
+	$("monthPicker").addEventListener("change", ()=>renderAll())
+	$("catFilter").addEventListener("change", ()=>renderAll())
+
+	$("historyMonth").addEventListener("change", ()=>renderAll())
+	$("historyType").addEventListener("change", ()=>renderAll())
+	$("historyCategory").addEventListener("change", ()=>renderAll())
+	$("btnClearFilters").addEventListener("click", ()=>{ $("historyMonth").value=""; $("historyType").value="all"; $("historyCategory").value="all"; renderAll() })
+
+	// Delete handler (mobile cards + optional desktop table)
+	function handleDeleteClick(e){
+		const btn = e.target.closest("button[data-del]")
+		if(!btn) return
+		deleteItem(btn.getAttribute("data-del"))
+	}
+	const tbodyHistory = $("tbodyHistory")
+	if(tbodyHistory) tbodyHistory.addEventListener("click", handleDeleteClick)
+	const stackHistory = $("stackHistory")
+	if(stackHistory) stackHistory.addEventListener("click", handleDeleteClick)
+
+	$("btnExport").addEventListener("click", exportJSON)
+	$("btnImport").addEventListener("click", beginImport)
+	$("btnCancelImport").addEventListener("click", cancelImport)
+	$("btnDoImport").addEventListener("click", doImport)
+
+	$("btnWipe").addEventListener("click", wipeAll)
+	$("btnDemo").addEventListener("click", loadDemo)
+	$("btnStatsThisMonth").addEventListener("click", ()=>{ $("statsMonth").value = thisMonthISO(); renderAll() })
+	$("statsMonth").addEventListener("change", ()=>renderAll())
+
+	$("tbodyMonths").addEventListener("click", (e)=>{
+		const btn = e.target.closest("button[data-pick-month]")
+		if(!btn) return
+		const m = btn.getAttribute("data-pick-month")
+		$("statsMonth").value = m
+		showToast("Mes seleccionat: " + m)
+		renderAll()
+	})
+
+	$("tabAdd").addEventListener("click", ()=>setView("Add"))
+	$("tabHistory").addEventListener("click", ()=>setView("History"))
+	$("tabStats").addEventListener("click", ()=>setView("Stats"))
+})()
+</script>
+</body>
+</html>
